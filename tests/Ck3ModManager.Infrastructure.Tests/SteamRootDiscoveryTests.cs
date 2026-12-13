@@ -17,7 +17,7 @@ public sealed class SteamRootDiscoveryTests : IDisposable
     }
 
     [Fact]
-    public void FindLibrariesIgnoresConfiguredRootsWithoutSteamApps()
+    public void FindLibrariesScansOnlyValidRootsButWatchesBoth()
     {
         var fake = Path.Combine(root, "fake");
         var real = Path.Combine(root, "real");
@@ -29,8 +29,34 @@ public sealed class SteamRootDiscoveryTests : IDisposable
         var (libraries, knownLibraries, knownRoots) = locator.FindLibraries(null, [], TestContext.Current.CancellationToken);
 
         Assert.Equal(new[] { real }, libraries);
-        Assert.DoesNotContain(fake, knownLibraries);
-        Assert.DoesNotContain(fake, knownRoots);
+        Assert.Contains(fake, knownLibraries);
+        Assert.Contains(fake, knownRoots);
+        Assert.Contains(real, knownLibraries);
+        Assert.Contains(real, knownRoots);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WatchesAutomaticRootsUntilSteamAppsAppears(bool rootExists)
+    {
+        var steam = Path.Combine(root, "Steam");
+        if (rootExists) Directory.CreateDirectory(steam);
+        var locator = new SteamGameLocator([steam], root);
+        var token = TestContext.Current.CancellationToken;
+        var workshop = SteamGameLocator.WorkshopPath(steam, Ck3.AppId);
+        var warning = AppText.T("SteamInstallationNotFoundSetItsFolder");
+
+        var before = await locator.DiscoverAsync(new(), token);
+        Assert.Contains(warning, before.Warnings);
+        Assert.Empty(before.WorkshopDirectories);
+        Assert.Contains(workshop, before.LocalModWatchPaths);
+        Assert.Contains(Path.Combine(steam, "steamapps", "libraryfolders.vdf"), before.LocalModWatchPaths);
+
+        Directory.CreateDirectory(workshop);
+        var after = await locator.DiscoverAsync(new(), token);
+        Assert.DoesNotContain(warning, after.Warnings);
+        Assert.Equal(workshop, Assert.Single(after.WorkshopDirectories));
     }
 
     [Fact]

@@ -39,7 +39,8 @@ Steam Mod Manager 在订阅或启用之前读取 Mod 描述文件里声明的 `s
 
 - 启动时读取本机所有 Steam 库和已安装游戏清单。
 - 只有支持创意工坊的游戏才会加入列表：依据本地工坊目录、`appworkshop_<AppId>.acf` 或 Steam 商店的创意工坊类别判断。
-- 支持默认 Steam 位置、`libraryfolders.vdf` 中的所有库，以及其他游戏保存过的 Steam 路径。
+- 从 Windows 注册表、默认安装位置和已保存的 Steam 路径查找游戏，并读取 `libraryfolders.vdf` 中的所有库。
+- 自动发现时跳过缺少 `steamapps` 的缓存目录。Steam 稍后创建该目录时，当前游戏的 Mod 列表会自动刷新。
 - 每个游戏独立保存路径、配置、搜索条件和版本选择。
 
 ### 本地 Mod

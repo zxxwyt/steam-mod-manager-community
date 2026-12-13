@@ -108,7 +108,13 @@ public sealed class SteamGameLocator : IGameLocator
         if (!string.IsNullOrWhiteSpace(steamDirectory)) AddKnown(steamDirectory, knownRoots);
         if (!string.IsNullOrWhiteSpace(steamDirectory)) AddExisting(steamDirectory, roots, warnings, T("SelectedSteamFolder"));
         var discovered = steamRoots ?? DefaultRoots().Concat(SteamRootDiscovery.Read());
-        foreach (var root in discovered.Where(LooksLikeSteamRoot).Concat([definition.SteamLibraryHint]).OfType<string>().Concat(definition.SteamLibraryRoots))
+        foreach (var root in discovered)
+        {
+            // Steam 可能稍后才创建 steamapps。先保留监听路径，仅扫描已就绪的库。
+            AddKnown(root, knownRoots);
+            if (LooksLikeSteamRoot(root)) AddKnown(root, roots);
+        }
+        foreach (var root in definition.SteamLibraryRoots.Prepend(definition.SteamLibraryHint).OfType<string>())
         {
             AddKnown(root, knownRoots);
             AddExisting(root, roots, null, T("SteamFolder"));
